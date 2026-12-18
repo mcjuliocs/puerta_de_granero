@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Puerta de Granero</title>
+    <style>
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background-image: url('/static/cerrada.jpg');
+            background-size: cover;
+            background-position: center;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            font-family: sans-serif;
+            color: white;
+        }
+        h1 { font-size: 3.5rem; text-shadow: 2px 2px 10px black; margin-bottom: 10px; }
+        .caja { background: rgba(0, 0, 0, 0.75); padding: 20px; border-radius: 10px; margin: 10px; width: 350px; }
+        .bitacora { max-height: 150px; overflow-y: auto; text-align: left; font-size: 0.9rem; border-top: 1px solid #555; margin-top: 10px; padding-top: 10px; }
+    </style>
+</head>
+<body>
+
+    <h1 id="titulo">Puerta de granero</h1>
+
+    <!-- CANDADO PRINCIPAL -->
+    <div class="caja" id="candado">
+        <input type="password" id="clave" placeholder="Código de acceso">
+        <button onclick="verificar()">Abrir</button>
+    </div>
+
+    <!-- BITÁCORA DE VISITANTES (NUEVO) -->
+    <div class="caja" id="muro">
+        <strong>Bitácora del Granero:</strong><br><br>
+        <input type="text" id="texto-comentario" placeholder="Deja una nota en la puerta...">
+        <button onclick="enviarComentario()">Publicar</button>
+
+        <div class="bitacora">
+            {% for c in comentarios %}
+                <p>• {{ c }}</p>
+            {% endfor %}
+        </div>
+    </div>
+
+    <script>
+        async function verificar() {
+            let intento = document.getElementById("clave").value;
+            let respuesta = await fetch("/verificar", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ clave: intento })
+            });
+            let resultado = await respuesta.json();
+
+            if (resultado.acceso === true) {
+                abrirPuerta();
+            } else {
+                alert(resultado.mensaje);
+            }
+        }
+
+        // Separamos la acción de abrir en una función limpia
+        function abrirPuerta() {
+            document.body.style.backgroundImage = "url('/static/abierta.jpg')";
+            document.getElementById("titulo").style.display = "none";
+            document.getElementById("candado").style.display = "none";
+            document.getElementById("muro").style.display = "none";
+        }
+
+        async function enviarComentario() {
+            let texto = document.getElementById("texto-comentario").value;
+            await fetch("/comentar", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ texto: texto })
+            });
+            location.reload(); // Recarga la página para ver el comentario nuevo
+        }
+    </script>
+
+</body>
+</html>
